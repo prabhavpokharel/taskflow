@@ -20,3 +20,6 @@ dist/
 # Editor files
 .vscode/
 .idea/
+
+# Database backups
+*-backup.sql
