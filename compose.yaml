@@ -1,0 +1,44 @@
+
+services:
+  taskflow-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - taskflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USER}", "-d", "${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  taskflow-api:
+    build: ./backend
+    environment:
+      DB_HOST: taskflow-db
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+    depends_on:
+      taskflow-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  taskflow-web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      taskflow-api:
+        condition: service_healthy
+
+volumes:
+  taskflow-db-data:
+    external: true
